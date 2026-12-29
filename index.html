@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f7f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0d1a18" media="(prefers-color-scheme:dark)">
+<title>Canlı Cerrahi Kayıt</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<style>
+:root{--zemin:#f3f7f6;--alan:#fff;--yazi:#10211e;--soluk:#566a66;--cizgi:#80928e;--vurgu:#0b6b5d;--ustu:#fff;--hata:#b3261e}
+@media(prefers-color-scheme:dark){:root{--zemin:#0d1a18;--alan:#152623;--yazi:#eaf3f1;--soluk:#9db1ac;--cizgi:#617672;--vurgu:#63d2bd;--ustu:#06231e;--hata:#ffb4ab}}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100svh;background:var(--zemin);color:var(--yazi);font:400 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;
+padding:max(12vh,calc(env(safe-area-inset-top) + 32px)) 24px calc(env(safe-area-inset-bottom) + 24px)}
+main{max-width:400px;margin:0 auto}
+[hidden]{display:none!important}
+h1{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.022em;text-wrap:balance;outline:0}
+.alt{margin-top:10px;color:var(--soluk)}
+form{margin-top:32px}
+label{display:block;font-size:15px;font-weight:600;margin:0 0 6px}
+input{display:block;width:100%;height:56px;padding:0 16px;margin-bottom:18px;font:inherit;font-size:18px;color:inherit;background:var(--alan);border:1px solid var(--cizgi);border-radius:12px;appearance:none}
+input:focus{outline:2px solid var(--vurgu);outline-offset:0;border-color:var(--vurgu)}
+input[aria-invalid=true]{border-color:var(--hata)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--vurgu);outline-offset:3px}
+.gonder{display:block;width:100%;height:56px;margin-top:6px;border-radius:12px;background:var(--vurgu);color:var(--ustu);font-weight:650;font-size:18px;transition:transform .12s ease-out}
+.gonder:active{transform:scale(.98)}
+.gonder[aria-disabled=true]{opacity:.7;cursor:default}
+.hata{min-height:24px;margin-top:12px;color:var(--hata);font-size:15px}
+.not{margin-top:4px;color:var(--soluk);font-size:14px}
+.tik{width:64px;height:64px;margin-bottom:24px;border-radius:50%;background:var(--vurgu);color:var(--ustu);display:grid;place-items:center}
+.baska{margin:24px 0 0 -8px;min-height:44px;padding:0 8px;color:var(--vurgu);font-weight:600}
+@media(prefers-reduced-motion:no-preference){
+.gel{animation:gel .32s cubic-bezier(.2,.8,.2,1) both}
+.tik{animation:tik .42s cubic-bezier(.2,.9,.3,1) both}
+@keyframes gel{from{opacity:0;transform:translate3d(0,10px,0)}}
+@keyframes tik{from{opacity:0;transform:scale(.6)}}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="kayit">
+  <h1>Canlı cerrahi toplantısı</h1>
+  <p class="alt">Katılmak için adınızı ve soyadınızı yazın.</p>
+  <form id="form" novalidate>
+    <label for="ad">Ad</label>
+    <input id="ad" name="ad" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="60" aria-describedby="hata">
+    <label for="soyad">Soyad</label>
+    <input id="soyad" name="soyad" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60" aria-describedby="hata">
+    <button class="gonder" id="gonder">Kaydol</button>
+    <p class="hata" id="hata" role="alert"></p>
+  </form>
+  <p class="not">Adınız yalnızca katılımcı listesi için kaydedilir.</p>
+</section>
+<section id="tamam" hidden>
+  <div class="tik" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h1 id="tesekkur" tabindex="-1">Kaydınız alındı</h1>
+  <p class="alt" id="kim"></p>
+  <button class="baska" id="baska" type="button">Başka birini kaydet</button>
+</section>
+</main>
+<script>
+const SERVIS='https://script.google.com/macros/s/AKfycbwLtD22kCsIu9Q614iZW7PVUk381IbG0WAtRQs9-X2_yTVCJawOtA_s7rMKoBJFEPJphQ/exec';
+const $=i=>document.getElementById(i), ANAHTAR='canli-cerrahi';
+const depo={al(){try{return JSON.parse(localStorage.getItem(ANAHTAR))}catch{return null}},
+  yaz(v){try{v?localStorage.setItem(ANAHTAR,JSON.stringify(v)):localStorage.removeItem(ANAHTAR)}catch{}}};
+const yeniNo=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');
+let no=yeniNo(), sonAd='', mesgul=false;
+
+function goster(tamam,kim){
+  $('kayit').hidden=tamam; $('tamam').hidden=!tamam;
+  const s=$(tamam?'tamam':'kayit'); s.classList.add('gel');
+  if(tamam) $('kim').textContent=kim+', katılımcı listesine eklendiniz.';
+}
+const bekle=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function yolla(veri){
+  for(let i=0;;i++){
+    const k=new AbortController(), z=setTimeout(()=>k.abort(),25000);
+    try{
+      // text/plain: ön istek (CORS preflight) gerekmez
+      const y=await fetch(SERVIS,{method:'POST',body:JSON.stringify(veri),credentials:'omit',signal:k.signal});
+      const c=await y.json();
+      if(c.ok) return;
+      if(c.hata==='eksik') throw Object.assign(new Error(),{eksik:true});
+      throw new Error(c.hata);
+    }catch(e){
+      if(e.eksik||i>=2) throw e;
+      await bekle(700*(i+1)+Math.random()*600);
+    }finally{clearTimeout(z)}
+  }
+}
+
+$('ad').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&!$('soyad').value.trim()){e.preventDefault();$('soyad').focus()}
+});
+$('form').addEventListener('input',e=>{e.target.removeAttribute('aria-invalid');$('hata').textContent=''});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(mesgul) return;
+  const duz=i=>$(i).value.replace(/\s+/g,' ').trim(), ad=duz('ad'), soyad=duz('soyad');
+  for(const [i,m] of [['ad','Adınızı yazın.'],['soyad','Soyadınızı yazın.']])
+    if(!/\p{L}/u.test($(i).value)){$('hata').textContent=m;$(i).setAttribute('aria-invalid','true');$(i).focus();return}
+  // Ad değiştiyse yeni kayıt; aynı adla tekrar denemede aynı numara
+  if(sonAd&&sonAd!==ad+' '+soyad) no=yeniNo();
+  sonAd=ad+' '+soyad;
+  for(const i of ['ad','soyad']) $(i).removeAttribute('aria-invalid');
+  mesgul=true; $('hata').textContent=''; $('gonder').textContent='Kaydediliyor…'; $('gonder').setAttribute('aria-disabled','true');
+  try{
+    await yolla({ad,soyad,no});
+    depo.yaz({kim:sonAd}); document.activeElement.blur(); goster(true,sonAd); $('tesekkur').focus({preventScroll:true}); scrollTo(0,0);
+  }catch(h){
+    $('hata').textContent=h.eksik?'Adınızı ve soyadınızı harflerle yazın.':'Kaydedilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+  }finally{
+    mesgul=false; $('gonder').textContent='Kaydol'; $('gonder').removeAttribute('aria-disabled');
+  }
+});
+$('baska').addEventListener('click',()=>{
+  depo.yaz(null); no=yeniNo(); sonAd=''; $('form').reset(); goster(false); $('ad').focus();
+});
+const once=depo.al(); if(once&&once.kim) goster(true,once.kim);
+</script>
+</body>
+</html>
