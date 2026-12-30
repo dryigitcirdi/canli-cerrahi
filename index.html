@@ -49,16 +49,18 @@ button:focus-visible{outline:2px solid var(--vurgu);outline-offset:3px}
 <section id="kayit">
   <h1>Canlı cerrahi toplantısı</h1>
   <p class="bilgi"><time datetime="2027-02-06T08:20+03:00">6 Şubat Cumartesi, 08.20</time><br>Maslak Acıbadem Hastanesi</p>
-  <p class="alt">Katılmak için adınızı ve soyadınızı yazın.</p>
+  <p class="alt">Katılmak için bilgilerinizi yazın.</p>
   <form id="form" novalidate>
     <label for="ad">Ad</label>
     <input id="ad" name="ad" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="60" aria-describedby="hata">
     <label for="soyad">Soyad</label>
-    <input id="soyad" name="soyad" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60" aria-describedby="hata">
+    <input id="soyad" name="soyad" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="60" aria-describedby="hata">
+    <label for="hastane">Çalıştığınız hastane</label>
+    <input id="hastane" name="hastane" autocomplete="organization" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="100" aria-describedby="hata">
     <button class="gonder" id="gonder">Kaydol</button>
     <p class="hata" id="hata" role="alert"></p>
   </form>
-  <p class="not">Adınız yalnızca katılımcı listesi için kaydedilir.</p>
+  <p class="not">Bilgileriniz yalnızca katılımcı listesi için kaydedilir.</p>
 </section>
 <section id="tamam" hidden>
   <div class="tik" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
@@ -74,7 +76,7 @@ const $=i=>document.getElementById(i), ANAHTAR='canli-cerrahi';
 const depo={al(){try{return JSON.parse(localStorage.getItem(ANAHTAR))}catch{return null}},
   yaz(v){try{v?localStorage.setItem(ANAHTAR,JSON.stringify(v)):localStorage.removeItem(ANAHTAR)}catch{}}};
 const yeniNo=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');
-let no=yeniNo(), sonAd='', mesgul=false;
+let no=yeniNo(), sonKayit='', mesgul=false;
 
 function goster(tamam,kim){
   $('kayit').hidden=tamam; $('tamam').hidden=!tamam;
@@ -100,24 +102,25 @@ async function yolla(veri){
   }
 }
 
-$('ad').addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&!e.isComposing&&!$('soyad').value.trim()){e.preventDefault();$('soyad').focus()}
+for(const [i,s] of [['ad','soyad'],['soyad','hastane']]) $(i).addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&!$(s).value.trim()){e.preventDefault();$(s).focus()}
 });
 $('form').addEventListener('input',e=>{e.target.removeAttribute('aria-invalid');$('hata').textContent=''});
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
   if(mesgul) return;
-  const duz=i=>$(i).value.replace(/\s+/g,' ').trim(), ad=duz('ad'), soyad=duz('soyad');
-  for(const [i,m] of [['ad','Adınızı yazın.'],['soyad','Soyadınızı yazın.']])
+  const duz=i=>$(i).value.replace(/\s+/g,' ').trim(), ad=duz('ad'), soyad=duz('soyad'), hastane=duz('hastane');
+  for(const [i,m] of [['ad','Adınızı yazın.'],['soyad','Soyadınızı yazın.'],['hastane','Çalıştığınız hastaneyi yazın.']])
     if(!/\p{L}/u.test($(i).value)){$('hata').textContent=m;$(i).setAttribute('aria-invalid','true');$(i).focus();return}
-  // Ad değiştiyse yeni kayıt; aynı adla tekrar denemede aynı numara
-  if(sonAd&&sonAd!==ad+' '+soyad) no=yeniNo();
-  sonAd=ad+' '+soyad;
-  for(const i of ['ad','soyad']) $(i).removeAttribute('aria-invalid');
+  // Bilgi değiştiyse yeni kayıt; aynı bilgiyle tekrar denemede aynı numara
+  const kim=ad+' '+soyad, kayit=kim+'|'+hastane;
+  if(sonKayit&&sonKayit!==kayit) no=yeniNo();
+  sonKayit=kayit;
+  for(const i of ['ad','soyad','hastane']) $(i).removeAttribute('aria-invalid');
   mesgul=true; $('hata').textContent=''; $('gonder').textContent='Kaydediliyor…'; $('gonder').setAttribute('aria-disabled','true');
   try{
-    await yolla({ad,soyad,no});
-    depo.yaz({kim:sonAd}); document.activeElement.blur(); goster(true,sonAd); $('tesekkur').focus({preventScroll:true}); scrollTo(0,0);
+    await yolla({ad,soyad,hastane,no});
+    depo.yaz({kim}); document.activeElement.blur(); goster(true,kim); $('tesekkur').focus({preventScroll:true}); scrollTo(0,0);
   }catch(h){
     $('hata').textContent=h.eksik?'Adınızı ve soyadınızı harflerle yazın.':'Kaydedilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.';
   }finally{
@@ -125,7 +128,7 @@ $('form').addEventListener('submit',async e=>{
   }
 });
 $('baska').addEventListener('click',()=>{
-  depo.yaz(null); no=yeniNo(); sonAd=''; $('form').reset(); goster(false); $('ad').focus();
+  depo.yaz(null); no=yeniNo(); sonKayit=''; $('form').reset(); goster(false); $('ad').focus();
 });
 const once=depo.al(); if(once&&once.kim) goster(true,once.kim);
 </script>
